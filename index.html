@@ -163,7 +163,9 @@
     // Fuentes de datos: cada calendario oficial es un Excel distinto de SharePoint (se sincronizan en vivo por separado)
     const CALENDAR_SOURCES = [
       { id: 'CAL1', label: 'Calendario 1 (Oct–Dic)', shareUrl: SHAREPOINT_BASE_URL, backupFile: 'calendario.xlsx' },
-      { id: 'CAL2', label: 'Calendario 2 (Ene–)', shareUrl: "https://univeuropeaes-my.sharepoint.com/:x:/g/personal/0dbp-g1_universidadeuropea_es/IQBXi3qN0tNdQqyAU3dihKeRAXsEBK5-Tbmc9YgyuzAclDU?e=hx2Aqb", backupFile: 'calendario2.xlsx' }
+      { id: 'CAL2', label: 'Calendario 2 (Ene–)', shareUrl: "https://univeuropeaes-my.sharepoint.com/:x:/g/personal/0dbp-g1_universidadeuropea_es/IQBXi3qN0tNdQqyAU3dihKeRAXsEBK5-Tbmc9YgyuzAclDU?e=hx2Aqb", backupFile: 'calendario2.xlsx',
+        // En este Excel la hoja "M11" corresponde al grupo M11+M12 y la hoja "M12" al grupo M13+M14
+        sheetMap: { 'M11': 'M11_M12', 'M12': 'M13_M14' } }
     ];
     CALENDAR_SOURCES.forEach(s => { s.directUrl = toDirectSharePointCorsUrl(s.shareUrl); });
     function splitSourceKey(key) {
@@ -685,7 +687,11 @@
         const sHas = code => new RegExp('\\b' + code + '\\b').test(normSheet);
         // Hojas de un único subgrupo (p. ej. "M11" o "M12" en el Calendario 2)
         let sheetOnlySubgroups = null;
-        if (sHas('M11') || sHas('M12')) {
+        const mappedGroup = sourceCfg.sheetMap ? sourceCfg.sheetMap[normSheet] : null;
+        if (mappedGroup) {
+          sheetGroupKey = mappedGroup;
+          sheetGroupLabel = mappedGroup === 'M11_M12' ? 'M11 / M12' : 'M13 / M14';
+        } else if (sHas('M11') || sHas('M12')) {
           sheetGroupKey = 'M11_M12';
           sheetGroupLabel = 'M11 / M12';
           if (sHas('M11') && !sHas('M12')) { sheetOnlySubgroups = ['M11']; sheetGroupLabel = 'M11'; }
