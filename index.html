@@ -1022,7 +1022,23 @@
       return null;
     }
 
+    const APP_BUILD_ID = '1796387515';
+    async function checkForNewAppVersion() {
+      try {
+        if (!(window.location && window.location.protocol === 'https:')) return;
+        const r = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!r.ok) return;
+        const v = await r.json();
+        if (v && v.build && v.build !== APP_BUILD_ID) {
+          const url = new URL(window.location.href);
+          url.searchParams.set('v', v.build);
+          window.location.replace(url.toString());
+        }
+      } catch (e) {}
+    }
+
     async function syncWithSharePoint(isManualClick = false) {
+      checkForNewAppVersion();
       state.syncStatus = 'SYNCING';
       state.syncLogMessage = 'Consultando cambios en los Excel de SharePoint...';
       renderApp();
@@ -1137,7 +1153,13 @@
       return state.selectedGroup || 'M11_M12';
     }
 
+    function sanitizeSubgroup() {
+      const allowed = getEffectiveGroupKey() === 'M13_M14' ? ['ALL', 'BOTH_GROUPS', 'M13', 'M14'] : ['ALL', 'BOTH_GROUPS', 'M11', 'M12'];
+      if (!allowed.includes(state.selectedSubgroup || 'ALL')) state.selectedSubgroup = 'ALL';
+    }
+
     function getSessionsForSelectedGroup() {
+      sanitizeSubgroup();
       const all = state.parsedData.sessions || [];
       const gKey = getEffectiveGroupKey();
       if (state.selectedSubgroup === 'BOTH_GROUPS') return all;
